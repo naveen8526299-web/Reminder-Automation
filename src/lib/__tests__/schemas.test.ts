@@ -3,7 +3,7 @@ import {
   ExtractedTaskSchema,
   ProofCheckSchema,
   parseJsonFromModel,
-} from '../schemas';
+} from '../../../api/_lib/schemas';
 
 describe('AI JSON output validation with zod', () => {
   it('validates valid extracted task JSON', () => {

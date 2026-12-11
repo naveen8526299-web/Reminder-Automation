@@ -1,8 +1,8 @@
 import { z } from 'zod';
-import { ProofCheckSchema, parseJsonFromModel } from '../src/lib/schemas';
-import { verifyFirebaseToken, type VerifiedUser } from './_lib/auth';
-import { callGeminiJson, type GeminiCallInput } from './_lib/gemini';
-import { checkPerUserRateLimit, type RateLimitResult } from './_lib/rateLimit';
+import { ProofCheckSchema, parseJsonFromModel } from './_lib/schemas.js';
+import { verifyFirebaseToken, type VerifiedUser } from './_lib/auth.js';
+import { callGeminiJson, type GeminiCallInput } from './_lib/gemini.js';
+import { checkPerUserRateLimit, type RateLimitResult } from './_lib/rateLimit.js';
 
 const MAX_BODY_BYTES = 4 * 1024 * 1024;
 const MAX_FILE_BASE64_CHARS = 3_600_000;
