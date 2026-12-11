@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="College Machi">
+  <rect width="512" height="512" rx="116" fill="#14213D"/>
+  <circle cx="256" cy="256" r="182" fill="#00A79D" fill-opacity="0.18"/>
+  <rect x="118" y="144" width="276" height="224" rx="58" fill="#00A79D"/>
+  <path d="M118 202c0-32 26-58 58-58h160c32 0 58 26 58 58v16H118v-16z" fill="#FFB347"/>
+  <circle cx="202" cy="282" r="18" fill="#14213D"/>
+  <circle cx="310" cy="282" r="18" fill="#14213D"/>
+  <path d="M208 326c16 20 80 20 96 0" stroke="#14213D" stroke-width="16" stroke-linecap="round" fill="none"/>
+  <circle cx="384" cy="138" r="36" fill="#FFB347" stroke="#14213D" stroke-width="12"/>
+</svg>

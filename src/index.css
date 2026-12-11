@@ -1,0 +1,113 @@
+@import "tailwindcss";
+
+:root,
+[data-theme="light"] {
+  --cm-bg: #f6f8fb;
+  --cm-surface: #ffffff;
+  --cm-surface-2: #eef3f8;
+  --cm-ink: #14213d;
+  --cm-ink-muted: #475569;
+  --cm-border: #d5e0ec;
+  --cm-teal: #008b82;
+  --cm-teal-bright: #00a79d;
+  --cm-teal-soft: #e0f7f5;
+  --cm-amber: #b46900;
+  --cm-amber-bright: #ffb347;
+  --cm-amber-soft: #fff5e0;
+  --cm-danger: #c81e2b;
+  --cm-danger-soft: #fde8ea;
+  --cm-navy: #14213d;
+  --cm-shadow: 0 8px 24px -10px rgba(20, 33, 61, 0.14);
+}
+
+[data-theme="dark"] {
+  --cm-bg: #0b1324;
+  --cm-surface: #14213d;
+  --cm-surface-2: #1c2d50;
+  --cm-ink: #f8fafc;
+  --cm-ink-muted: #cbd5e1;
+  --cm-border: #2a3f6b;
+  --cm-teal: #2dd4c9;
+  --cm-teal-bright: #00a79d;
+  --cm-teal-soft: rgba(0, 167, 157, 0.18);
+  --cm-amber: #ffb347;
+  --cm-amber-bright: #ffb347;
+  --cm-amber-soft: rgba(255, 179, 71, 0.16);
+  --cm-danger: #ff7b85;
+  --cm-danger-soft: rgba(230, 57, 70, 0.2);
+  --cm-navy: #0b1324;
+  --cm-shadow: 0 12px 28px -12px rgba(0, 0, 0, 0.55);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--cm-bg);
+  color: var(--cm-ink);
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-display {
+  font-family: "Outfit", "Plus Jakarta Sans", sans-serif;
+  letter-spacing: -0.015em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--cm-amber-bright);
+  outline-offset: 2px;
+}
+
+.cm-card {
+  background-color: var(--cm-surface);
+  border: 1px solid var(--cm-border);
+  box-shadow: var(--cm-shadow);
+}
+
+@keyframes cm-float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes cm-wobble {
+  0%, 100% { transform: rotate(-2deg); }
+  50% { transform: rotate(2deg); }
+}
+
+@keyframes cm-pulse-ring {
+  0%, 100% { transform: scale(1); opacity: 0.8; }
+  50% { transform: scale(1.06); opacity: 1; }
+}
+
+.animate-cm-float {
+  animation: cm-float 3s ease-in-out infinite;
+}
+
+.animate-cm-wobble {
+  animation: cm-wobble 1.6s ease-in-out infinite;
+}
+
+.animate-cm-pulse {
+  animation: cm-pulse-ring 1.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-cm-float,
+  .animate-cm-wobble,
+  .animate-cm-pulse,
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

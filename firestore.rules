@@ -1,0 +1,167 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function classDoc(classId) {
+      return get(/databases/$(database)/documents/classes/$(classId));
+    }
+
+    function isClassMember(classId) {
+      return isSignedIn() && request.auth.uid in classDoc(classId).data.members;
+    }
+
+    function memberRole(classId) {
+      return classDoc(classId).data.members[request.auth.uid];
+    }
+
+    function isCaptainOrTeacher(classId) {
+      return isClassMember(classId) &&
+        (memberRole(classId) == 'captain' || memberRole(classId) == 'teacher');
+    }
+
+    // Users write and read only their own user doc & task states
+    match /users/{uid} {
+      allow read, create, update, delete: if isOwner(uid);
+
+      match /taskStates/{taskId} {
+        allow read, write: if isOwner(uid);
+      }
+    }
+
+    // Public invite-code pointer (get by exact code only, no listing)
+    match /invites/{inviteCode} {
+      allow get: if isSignedIn();
+      allow list: if false;
+      allow create, update: if isSignedIn() &&
+        request.resource.data.ownerId == request.auth.uid;
+      allow delete: if isSignedIn() &&
+        resource.data.ownerId == request.auth.uid;
+    }
+
+    // Classes: only class members read class data
+    match /classes/{classId} {
+      allow read: if isSignedIn() && request.auth.uid in resource.data.members;
+
+      allow create: if isSignedIn() &&
+        request.resource.data.ownerId == request.auth.uid &&
+        request.resource.data.members[request.auth.uid] in ['captain', 'teacher'];
+
+      allow update: if isSignedIn() && (
+        // Owner or teacher can manage roles / remove members
+        resource.data.ownerId == request.auth.uid ||
+        resource.data.members[request.auth.uid] == 'teacher' ||
+        // Signed-in user can join themselves as 'student'
+        (
+          !(request.auth.uid in resource.data.members) &&
+          request.resource.data.members.diff(resource.data.members).affectedKeys().hasOnly([request.auth.uid]) &&
+          request.resource.data.members[request.auth.uid] == 'student' &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'updatedAt'])
+        ) ||
+        // Signed-in user can remove themselves (leave / delete data)
+        (
+          (request.auth.uid in resource.data.members) &&
+          !(request.auth.uid in request.resource.data.members) &&
+          resource.data.members.diff(request.resource.data.members).affectedKeys().hasOnly([request.auth.uid]) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'updatedAt'])
+        )
+      );
+
+      allow delete: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+
+      // Class-scoped public roster & nudge/leaderboard projections
+      match /roster/{uid} {
+        allow read: if isClassMember(classId);
+        allow create, update, delete: if isOwner(uid) ||
+          resource.data.uid == request.auth.uid ||
+          classDoc(classId).data.ownerId == request.auth.uid ||
+          memberRole(classId) == 'teacher';
+      }
+
+      // Buddy nudges (target must have opted into buddyNudgeConsent in roster)
+      match /nudges/{nudgeId} {
+        allow read: if isClassMember(classId);
+        allow create: if isClassMember(classId) &&
+          request.resource.data.fromUid == request.auth.uid &&
+          get(/databases/$(database)/documents/classes/$(classId)/roster/$(request.resource.data.toUid)).data.buddyNudgeConsent == true;
+      }
+    }
+
+    // Tasks: only class members read; confirmation rules strictly enforced
+    match /tasks/{taskId} {
+      allow read: if isClassMember(resource.data.classId);
+
+      allow create: if isClassMember(request.resource.data.classId) &&
+        request.resource.data.createdBy == request.auth.uid &&
+        request.resource.data.status == 'pending' &&
+        request.resource.data.confirmations.size() == 0;
+
+      allow update: if isClassMember(resource.data.classId) &&
+        request.resource.data.classId == resource.data.classId &&
+        request.resource.data.createdBy == resource.data.createdBy && (
+          // Captain or teacher can approve (confirm) or reject
+          (
+            isCaptainOrTeacher(resource.data.classId) &&
+            request.resource.data.status in ['confirmed', 'rejected']
+          ) ||
+          // Poster can reject their own pending task
+          (
+            resource.data.createdBy == request.auth.uid &&
+            request.resource.data.status == 'rejected'
+          ) ||
+          // 1st peer confirmation (not poster) keeps status 'pending'
+          (
+            resource.data.status == 'pending' &&
+            request.resource.data.status == 'pending' &&
+            request.auth.uid != resource.data.createdBy &&
+            !(request.auth.uid in resource.data.confirmations) &&
+            request.auth.uid in request.resource.data.confirmations &&
+            request.resource.data.confirmations.hasAll(resource.data.confirmations) &&
+            request.resource.data.confirmations.size() == resource.data.confirmations.size() + 1 &&
+            request.resource.data.confirmations.size() < 2
+          ) ||
+          // 2nd distinct classmate confirmation (not poster) transitions to 'confirmed'
+          (
+            resource.data.status == 'pending' &&
+            request.resource.data.status == 'confirmed' &&
+            request.auth.uid != resource.data.createdBy &&
+            !(request.auth.uid in resource.data.confirmations) &&
+            request.auth.uid in request.resource.data.confirmations &&
+            !(resource.data.createdBy in request.resource.data.confirmations) &&
+            request.resource.data.confirmations.hasAll(resource.data.confirmations) &&
+            request.resource.data.confirmations.size() == resource.data.confirmations.size() + 1 &&
+            request.resource.data.confirmations.size() >= 2
+          )
+        );
+
+      allow delete: if isCaptainOrTeacher(resource.data.classId) ||
+        resource.data.createdBy == request.auth.uid;
+    }
+
+    // Completions: class members read; users write only their own; captain/teacher can review status
+    match /completions/{completionId} {
+      allow read: if isClassMember(resource.data.classId);
+
+      allow create: if isClassMember(request.resource.data.classId) &&
+        request.resource.data.uid == request.auth.uid;
+
+      allow update: if (
+        (resource.data.uid == request.auth.uid && request.resource.data.uid == request.auth.uid) ||
+        (
+          isCaptainOrTeacher(resource.data.classId) &&
+          request.resource.data.uid == resource.data.uid &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedBy', 'reviewedAt']) &&
+          request.resource.data.status in ['approved', 'needs_review']
+        )
+      );
+
+      allow delete: if resource.data.uid == request.auth.uid;
+    }
+  }
+}
